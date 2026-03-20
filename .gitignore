@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Environment & secrets
+.env
+.env.*
+*.key
+*.pem
+*.p12
+
+# Docker
+docker-compose.override.yml
+
+# Temp build artifacts
+/tmp/pysobuilder_*
