@@ -1,25 +1,58 @@
+import re
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
 ALLOWED_LOCAL_PREFIXES = ("/tmp", "/home/user")
+_SUBDIR_PATTERN = re.compile(r"^[a-zA-Z0-9_\-][a-zA-Z0-9_\-/]*$")
 
 
 class SourceError(Exception):
     pass
 
 
-def prepare_source(source: str, ref: str | None = None) -> Path:
+def prepare_source(
+    source: str,
+    ref: str | None = None,
+    subdir: str | None = None,
+) -> tuple[Path, list[str]]:
     """
     Accept a Git HTTPS URL or a local path.
-    Returns a Path to a temporary directory containing the project source.
+    Returns (project_dir, warnings) where project_dir is the resolved working directory.
+    If subdir is specified and valid, returns the subdirectory path;
+    if subdir does not exist, falls back to root and appends a warning.
     Caller is responsible for cleaning up the temp dir when done.
     """
+    warnings: list[str] = []
+
+    if subdir is not None:
+        if not _SUBDIR_PATTERN.match(subdir):
+            raise SourceError(
+                f"Invalid subdir '{subdir}'. "
+                "Only alphanumeric characters, hyphens, underscores and '/' are allowed. "
+                "'..' and absolute paths are not permitted."
+            )
+
     if source.startswith("https://") or source.startswith("http://"):
-        return _clone_git(source, ref)
+        work_dir = _clone_git(source, ref)
     else:
-        return _copy_local(source)
+        work_dir = _copy_local(source)
+
+    project_dir = _resolve_subdir(work_dir, subdir, warnings)
+    return project_dir, warnings
+
+
+def _resolve_subdir(work_dir: Path, subdir: str | None, warnings: list[str]) -> Path:
+    if not subdir:
+        return work_dir
+    candidate = work_dir / subdir
+    if candidate.exists() and candidate.is_dir():
+        return candidate
+    warnings.append(
+        f"[warn] Subdir '{subdir}' not found in source; using project root instead."
+    )
+    return work_dir
 
 
 def _clone_git(url: str, ref: str | None) -> Path:

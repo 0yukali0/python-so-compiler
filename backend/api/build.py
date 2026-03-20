@@ -14,6 +14,7 @@ class BuildRequest(BaseModel):
     ref: str | None = None
     image_name: str
     tag: str = "latest"
+    subdir: str | None = None
 
 
 class BuildResponse(BaseModel):
@@ -26,7 +27,9 @@ async def start_build(req: BuildRequest):
     task = create_task()
 
     def _run():
-        for _ in run_pipeline(task, req.source, req.ref, req.image_name, req.tag):
+        for _ in run_pipeline(
+            task, req.source, req.ref, req.image_name, req.tag, req.subdir
+        ):
             pass  # logs are stored in task.logs; SSE endpoint reads them
 
     thread = threading.Thread(target=_run, daemon=True)

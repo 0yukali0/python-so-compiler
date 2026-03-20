@@ -12,6 +12,7 @@ export function BuildForm({ onSubmit, disabled }: Props) {
   const [sourceType, setSourceType] = useState<SourceType>("git");
   const [source, setSource] = useState("");
   const [ref, setRef] = useState("");
+  const [subdir, setSubdir] = useState("");
   const [imageName, setImageName] = useState("");
   const [tag, setTag] = useState("latest");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -35,6 +36,7 @@ export function BuildForm({ onSubmit, disabled }: Props) {
       ref: ref.trim() || undefined,
       image_name: imageName.trim(),
       tag: tag.trim() || "latest",
+      subdir: subdir.trim() || undefined,
     });
   }
 
@@ -98,6 +100,21 @@ export function BuildForm({ onSubmit, disabled }: Props) {
           />
         </div>
       )}
+
+      {/* Subdir */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          子目錄 <span className="text-gray-400 font-normal">(Python 專案所在子目錄，可留空)</span>
+        </label>
+        <input
+          type="text"
+          value={subdir}
+          onChange={(e) => setSubdir(e.target.value)}
+          placeholder="services/api"
+          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          disabled={disabled}
+        />
+      </div>
 
       {/* Image name & tag */}
       <div className="flex gap-3">

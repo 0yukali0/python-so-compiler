@@ -20,7 +20,12 @@ def cli():
     show_default=True,
     help="Tag for the output Docker image.",
 )
-def build(source: str, ref: str | None, image_name: str, tag: str):
+@click.option(
+    "--subdir",
+    default=None,
+    help="Subdirectory within the source to use as the Python project root (optional).",
+)
+def build(source: str, ref: str | None, image_name: str, tag: str, subdir: str | None):
     """Compile a Python project and package it as a Docker image."""
     task: BuildTask = create_task()
 
@@ -29,7 +34,7 @@ def build(source: str, ref: str | None, image_name: str, tag: str):
     click.echo("")
 
     try:
-        for line in run_pipeline(task, source, ref, image_name, tag):
+        for line in run_pipeline(task, source, ref, image_name, tag, subdir):
             click.echo(line)
     except KeyboardInterrupt:
         click.echo("\n[abort] Build interrupted by user.")

@@ -5,6 +5,7 @@ Yields log lines throughout so callers can stream progress.
 
 import asyncio
 import shutil
+import tempfile
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -43,6 +44,7 @@ def run_pipeline(
     ref: str | None,
     image_name: str,
     tag: str,
+    subdir: str | None = None,
 ) -> Generator[str, None, None]:
     """
     Synchronous generator that runs the build pipeline and yields log lines.
@@ -62,12 +64,20 @@ def run_pipeline(
 
         # Step 1: Prepare source
         yield emit("[step] Preparing source...")
-        work_dir = prepare_source(source, ref)
-        yield emit(f"[info] Source ready at {work_dir}")
+        project_dir, src_warnings = prepare_source(source, ref, subdir)
+        # Find the temp root (immediate child of tempdir) for cleanup
+        _tmp_root = Path(tempfile.gettempdir())
+        _root = project_dir
+        while _root.parent != _tmp_root and _root.parent != _root:
+            _root = _root.parent
+        work_dir = _root
+        for warning in src_warnings:
+            yield emit(warning)
+        yield emit(f"[info] Project directory: {project_dir}")
 
         # Step 2: Compile
         yield emit("[step] Compiling Python files...")
-        compiler_gen = compile_project(work_dir)
+        compiler_gen = compile_project(project_dir)
         compiled_dir = None
         try:
             while True:
@@ -108,13 +118,14 @@ async def run_pipeline_async(
     ref: str | None,
     image_name: str,
     tag: str,
+    subdir: str | None = None,
 ) -> AsyncGenerator[str, None]:
     """Async wrapper that runs the synchronous pipeline in a thread executor."""
     loop = asyncio.get_event_loop()
     queue: asyncio.Queue[str | None] = asyncio.Queue()
 
     def _run():
-        for line in run_pipeline(task, source, ref, image_name, tag):
+        for line in run_pipeline(task, source, ref, image_name, tag, subdir):
             loop.call_soon_threadsafe(queue.put_nowait, line)
         loop.call_soon_threadsafe(queue.put_nowait, None)  # sentinel
 

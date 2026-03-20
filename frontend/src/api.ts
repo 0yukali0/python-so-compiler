@@ -3,6 +3,7 @@ export interface BuildRequest {
   ref?: string;
   image_name: string;
   tag: string;
+  subdir?: string;
 }
 
 export interface BuildResponse {
